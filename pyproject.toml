@@ -1,0 +1,56 @@
+[project]
+name = "telegram-support-knowledge-system"
+version = "0.1.0"
+description = "A Telegram knowledge bot for recurring questions in student communities"
+readme = "README.md"
+requires-python = ">=3.12"
+keywords = ["telegram", "fastapi", "aiogram", "postgresql", "pgvector"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "aiogram>=3.6.0",
+    "alembic>=1.13.0",
+    "boto3>=1.35.0",
+    "celery[redis]>=5.3.0",
+    "fastapi>=0.111.0",
+    "httpx>=0.27.0",
+    "openai>=1.30.0",
+    "pgvector>=0.2.5",
+    "psycopg[binary]>=3.1.0",
+    "pydantic-settings>=2.2.0",
+    "python-dotenv>=1.0.0",
+    "redis>=5.0.0",
+    "sqlalchemy>=2.0.0",
+    "uvicorn[standard]>=0.30.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "black>=24.0.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.5.0",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

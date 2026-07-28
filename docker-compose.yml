@@ -1,0 +1,95 @@
+x-app-environment: &app-environment
+  DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://support:support@postgres:5432/support}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  BACKUP_DIR: ${BACKUP_DIR:-/backups}
+
+x-app-build: &app-build
+  context: .
+  target: development
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: support
+      POSTGRES_DB: support
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: *app-build
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    env_file:
+      - path: .env
+        required: false
+    environment: *app-environment
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      - postgres
+      - redis
+
+  bot:
+    build: *app-build
+    command: python -m app.bot.main
+    env_file:
+      - path: .env
+        required: false
+    environment: *app-environment
+    volumes:
+      - .:/app
+    depends_on:
+      - postgres
+      - redis
+
+  worker:
+    build: *app-build
+    command: celery -A app.workers.celery_app.celery_app worker --loglevel=info --queues=support --concurrency=2
+    env_file:
+      - path: .env
+        required: false
+    environment: *app-environment
+    volumes:
+      - .:/app
+      - backups:/backups
+    depends_on:
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+      backup-init:
+        condition: service_completed_successfully
+
+  backup-init:
+    build: *app-build
+    user: root
+    command: sh -c "chown -R 10001:10001 /backups"
+    volumes:
+      - backups:/backups
+
+  beat:
+    build: *app-build
+    command: celery -A app.workers.celery_app.celery_app beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+    env_file:
+      - path: .env
+        required: false
+    environment: *app-environment
+    volumes:
+      - .:/app
+    depends_on:
+      - postgres
+      - redis
+
+volumes:
+  postgres_data:
+  backups:
